@@ -174,8 +174,11 @@ describe('v-poll Directive', () => {
             Object.defineProperty(document, 'hidden', { value: false, configurable: true });
             document.dispatchEvent(new Event('visibilitychange'));
 
-            vi.advanceTimersByTime(2500);
+            // The skipped tick is made up for at once, without waiting for the next interval
             expect(mockLivue.call).toHaveBeenCalledTimes(2);
+
+            vi.advanceTimersByTime(2500);
+            expect(mockLivue.call).toHaveBeenCalledTimes(3);
 
             pollDirective.unmounted(el);
         });
