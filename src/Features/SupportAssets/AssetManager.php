@@ -287,15 +287,21 @@ class AssetManager
      */
     public function getScriptSrc(string $id, string $package = 'app'): string
     {
+        return $this->getScript($id, $package)->getUrl();
+    }
+
+    /**
+     * The registered script itself, so callers can honour how it was declared (module, defer, async).
+     */
+    public function getScript(string $id, string $package = 'app'): JsAsset
+    {
         /** @var array<JsAsset> $scripts */
         $scripts = $this->getScripts([$package]);
 
         foreach ($scripts as $script) {
-            if ($script->getId() !== $id) {
-                continue;
+            if ($script->getId() === $id) {
+                return $script;
             }
-
-            return $script->getUrl();
         }
 
         throw new Exception("Script with ID [{$id}] not found for package [{$package}].");

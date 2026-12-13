@@ -404,15 +404,17 @@ JS;
      */
     public function renderOnRequestScript(string $id, string $package = 'app', array $options = []): string
     {
-        $src = app(AssetManager::class)->getScriptSrc($id, $package);
+        // The asset's own declaration is the default: a script registered with ->module() must load as a
+        // module even when the directive passes no options, or its `import` lines are a syntax error.
+        $script = app(AssetManager::class)->getScript($id, $package);
         $key = "script:{$package}:{$id}";
         $payload = [
             'kind' => 'script',
             'key' => $key,
-            'src' => $src,
-            'type' => $options['type'] ?? null,
-            'defer' => (bool) ($options['defer'] ?? true),
-            'async' => (bool) ($options['async'] ?? false),
+            'src' => $script->getUrl(),
+            'type' => array_key_exists('type', $options) ? $options['type'] : $script->getType(),
+            'defer' => (bool) ($options['defer'] ?? $script->isDefer()),
+            'async' => (bool) ($options['async'] ?? $script->isAsync()),
         ];
 
         return $this->buildOnRequestLoaderScript($payload);

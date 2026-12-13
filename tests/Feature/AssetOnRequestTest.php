@@ -137,6 +137,22 @@ describe('onRequest assets', function () {
         expect($scriptLoader)->toContain('"defer":false');
     });
 
+    it('loads an on-request script the way it was registered when the directive passes no options', function () {
+        app(AssetManager::class)->register([
+            Js::make('editor-js', 'https://cdn.example.com/editor.js')->module()->onRequest(),
+            Js::make('plain-js', 'https://cdn.example.com/plain.js')->defer(false)->async()->onRequest(),
+        ], 'app/editor');
+        $manager = app(LiVueManager::class);
+
+        expect($manager->renderOnRequestScript('editor-js', 'app/editor'))->toContain('"type":"module"');
+        expect($manager->renderOnRequestScript('plain-js', 'app/editor'))
+            ->toContain('"type":null')
+            ->toContain('"defer":false')
+            ->toContain('"async":true');
+        // Explicit options still win.
+        expect($manager->renderOnRequestScript('editor-js', 'app/editor', ['type' => null]))->toContain('"type":null');
+    });
+
     it('registers blade directives for quick on-request loading', function () {
         $compiled = app('blade.compiler')->compileString(<<<'BLADE'
 @livueLoadStyle('table-css', 'primix/tables')
