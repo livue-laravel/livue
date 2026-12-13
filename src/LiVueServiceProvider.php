@@ -237,13 +237,21 @@ class LiVueServiceProvider extends ServiceProvider
      */
     protected function registerViews(): void
     {
-        // Register SFC compiled views namespace
-        $sfcCachePath = config('livue.compiled_path', storage_path('framework/livue')) . '/sfc';
-        View::addNamespace('livue-sfc', $sfcCachePath);
+        $compiledPath = config('livue.compiled_path', storage_path('framework/livue'));
 
-        // Register MFC compiled views namespace
-        $mfcCachePath = config('livue.compiled_path', storage_path('framework/livue')) . '/mfc';
-        View::addNamespace('livue-mfc', $mfcCachePath);
+        // Compiled SFC and MFC views, one namespace each.
+        foreach (['sfc', 'mfc'] as $kind) {
+            $path = $compiledPath . '/' . $kind;
+
+            // `view:cache`, and so `optimize`, walks every registered namespace and
+            // throws on a folder that is not there. The compilers create theirs only
+            // when they first compile, so on a fresh deploy nothing exists yet.
+            if (! is_dir($path)) {
+                @mkdir($path, 0755, true);
+            }
+
+            View::addNamespace('livue-' . $kind, $path);
+        }
     }
 
     /**
