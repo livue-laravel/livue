@@ -4,7 +4,15 @@ All notable changes to LiVue are documented in this file.
 
 ## [Unreleased]
 
+## [1.6.13] - 2026-12-13
+
 ### Fixed
+
+- **An on-request script registered as a module did not load as one.** `renderOnRequestScript()` took `type`, `defer` and `async` only from the directive's options, so a script declared with `->module()` and loaded without options was injected as a classic script and its `import` lines were a syntax error. The asset's own declaration is now the default, and explicit options still win. `AssetManager::getScript()` returns the registered asset. `tests/Feature/AssetOnRequestTest.php` covers it.
+
+- **`php artisan optimize` failed on a fresh deploy of any application using LiVue.** The service provider registers the `livue-sfc` and `livue-mfc` view namespaces on `storage/framework/livue/sfc` and `/mfc`, but those folders were created only by the compilers, the first time a single-file or multi-file component was compiled. `view:cache` walks every registered namespace and Symfony's Finder throws on a missing directory, so on a clean checkout, a new container or an application that has no SFC at all, `optimize` stopped at `views ... FAIL` with *The "…/storage/framework/livue/sfc" directory does not exist* — and a deploy script that checks the exit code marked the release as failed.
+
+  `registerViews()` now creates the two folders when they are missing, before registering the namespaces. `tests/Feature/ViewCacheTest.php` covers it.
 
 - **A stream that failed could look like a success, and the page lost what the user sent.** `streamRequest()` resolved `null` in two cases. First, an `{"error": …}` line from the server was thrown inside its own `try` and only logged. Second, a 200 response that was not NDJSON at all ended with no final snapshot: PHP prints its `post_max_size` warning before the headers, which pins the status to 200, and the error page follows as HTML. Callers took `null` for a finished call. Now the server's error line is thrown as an `Error` carrying `status` and `errors`, after the chunks already streamed are applied. A stream that ends without a final snapshot throws too. `tests/js/unit/features/request/stream.test.js` covers it.
 
